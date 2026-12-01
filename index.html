@@ -45,6 +45,9 @@ button{font-family:inherit}
 .deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @keyframes rgp{50%{box-shadow:0 0 0 calc(var(--u)*1) #ffffff55}}
 .h.txt{pointer-events:none;cursor:default;line-height:1.25;padding:calc(var(--u)*.5) calc(var(--u)*1);font-weight:600;overflow:hidden;white-space:normal;text-align:left;border-radius:calc(var(--u)*.6)}
+.btn{transform:translate(-50%,-50%);white-space:nowrap;padding:calc(var(--u)*.8) calc(var(--u)*2.2);font:700 calc(var(--u)*1.8) system-ui;border-radius:calc(var(--u)*1.2);background:#1769ff;color:#fff;box-shadow:0 calc(var(--u)*.4) calc(var(--u)*1.2) #0004}
+.shd{box-shadow:0 calc(var(--u)*.6) calc(var(--u)*1.8) #0006!important}
+@media (max-width:700px){.nomob{display:none!important}}
 .question,.popup,.flash{transform:translate(-50%,-50%);width:calc(var(--u)*4.4);height:calc(var(--u)*4.4);border-radius:50%;color:#fff;font-size:calc(var(--u)*2.5);box-shadow:0 2px 8px #0006;display:flex;align-items:center;justify-content:center;animation:rgp 2.2s infinite}
 .question{background:var(--c,#e8710a)}.popup{background:var(--c,#17a05a)}.flash{background:var(--c,#7a4cd8)}
 #pop{position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;z-index:16}
@@ -148,16 +151,17 @@ function penSet(on){penOn=on;document.body.classList.toggle('penon',on);if(on)pe
 function fit(){const w=$('#wrap'),H=Math.min(w.clientHeight,w.clientWidth/.8)*z,st=$('#st');st.style.height=H+'px';st.style.width=H*.8+'px';st.style.setProperty('--u',H/100+'px');penRedraw()}
 function mk(h){
  if(h.k=='shape'){const d=document.createElement('span');d.style.display='none';return d}
- if(h.k=='text'){const d=document.createElement('div');d.className='h txt'+(h.an?' an-'+h.an:'');d.style.cssText=`left:${h.x}%;top:${h.y}%;width:${h.w}%;height:${h.h}%;font-size:calc(var(--u)*${(h.fs||20)/10});color:${h.c||'#12263a'};${h.bg?'background:'+h.bg+';':''}`;d.innerHTML=E(h.a).replace(/\n/g,'<br>');return d}
+ if(h.k=='text'){const d=document.createElement('div');d.className='h txt'+(h.an?' an-'+h.an:'')+(h.sd?' shd':'')+(h.mob===false?' nomob':'');d.style.cssText=`left:${h.x}%;top:${h.y}%;width:${h.w}%;height:${h.h}%;font-size:calc(var(--u)*${(h.fs||20)/10});color:${h.c||'#12263a'};opacity:${h.al==null?1:h.al/100};${h.bg?'background:'+h.bg+';':''}`;d.innerHTML=E(h.a).replace(/\n/g,'<br>');return d}
  const b=document.createElement('button');b.className='h '+h.k;b.style.left=h.x+'%';b.style.top=h.y+'%';b.dataset.a=h.a||'';b.dataset.k=h.k;
- if(h.c)b.style.setProperty('--c',h.c);if(h.th)b.style.setProperty('--th',h.th);if(h.an)b.classList.add('an-'+h.an);if(h.hide&&h.k=='audio')b.classList.add('ghost');
+ if(h.c)b.style.setProperty('--c',h.c);if(h.th)b.style.setProperty('--th',h.th);if(h.an)b.classList.add('an-'+h.an);if(h.hide&&h.k=='audio')b.classList.add('ghost');if(h.sd)b.classList.add('shd');if(h.mob===false)b.classList.add('nomob');if(h.al!=null&&h.al<100)b.style.opacity=h.al/100;
  if(h.k=='circle'||h.k=='video'||h.k=='target'){b.style.width=h.w+'%';b.style.height=h.h+'%'}
  if(h.k=='target')b.onclick=e=>{e.stopPropagation();found(b,h)};
  else if(h.k=='audio')b.onclick=()=>play(h.m,b);
  else if(h.k=='video')b.onclick=()=>vid(h.m);
- else if(h.k=='question'){b.textContent='❓';b.onclick=()=>openQ(h)}
- else if(h.k=='popup'){b.textContent='🖼';b.onclick=()=>openImg(h.m,h.a)}
- else if(h.k=='flash'){b.textContent='🗂';b.onclick=()=>openFlash(h)}
+ else if(h.k=='btn'){b.textContent=(h.ic?h.ic+' ':'')+(h.a||'Button');b.style.background=h.bg||'#1769ff';b.style.color=h.tc||'#fff';b.style.fontSize='calc(var(--u)*'+(h.fs||18)/10+')';b.style.borderRadius='calc(var(--u)*'+((h.br==null?12:h.br)/10)+')';if(h.th)b.style.border='calc(var(--u)*'+(h.th/10)+') solid '+(h.c||'#fff');b.onclick=()=>btnAct(h,b)}
+ else if(h.k=='question'){b.textContent=h.ic||'❓';b.onclick=()=>openQ(h)}
+ else if(h.k=='popup'){b.textContent=h.ic||'🖼';b.onclick=()=>openImg(h.m,h.a)}
+ else if(h.k=='flash'){b.textContent=h.ic||'🗂';b.onclick=()=>openFlash(h)}
  else{b.onclick=()=>tog(b);if(h.k!='circle')b.textContent='👁'}
  return b}
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -167,6 +171,11 @@ function decoSVG(hs){const sh=hs.filter(h=>h.k=='shape');if(!sh.length)return ''
   if(h.sh=='arrow'){const d=h.dir||'se',ex=d.includes('e')?x+W:x,ey=d.includes('s')?y+H:y,sx=d.includes('e')?x:x+W,sy=d.includes('s')?y:y+H,a=Math.atan2(ey-sy,ex-sx),L=Math.max(2,(h.th||5)*.55),p=n=>`${ex-L*Math.cos(a+n)},${ey-L*Math.sin(a+n)}`;
    return `<line x1="${sx}" y1="${sy}" x2="${ex-L*.6*Math.cos(a)}" y2="${ey-L*.6*Math.sin(a)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><polygon points="${ex},${ey} ${p(.45)} ${p(-.45)}" fill="${c}"/>`}
   return `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx=".5" fill="${c}" fill-opacity="${op}" stroke="${c}" stroke-width="${w}"/>`}).join('')}</svg>`}
+function btnAct(h,b){const a=h.act||'text';
+ if(a=='page'){const[pt,lab]=String(h.go||'').split(':');if(!U||!$('#reader').classList.contains('on')){toast('Preview: this button opens page '+lab);return}const i=U.pages.findIndex(p=>(p.part=='wb'?'wb':'sb')==pt&&String(p.label)==lab);if(i>=0){pi=i;draw()}else toast('That page was not found');return}
+ if(a=='audio'||a=='video'){if(!h.m){toast('No file chosen yet');return}return a=='audio'?play(h.m,b):vid(h.m)}
+ if(a=='url'){if(/^https?:\/\//i.test(h.url||''))window.open(h.url,'_blank','noopener');else toast('Add a web link that starts with https://');return}
+ openPop(`<div class="qt">${E(h.a)}</div><div class="cap" style="text-align:left">${E(h.tx).replace(/\n/g,'<br>')||'(No text yet)'}</div>`)}
 let POPKEY=null,POPCLOSE=null;
 function openPop(html,init){$('#pbox').innerHTML='<span class="px" onclick="closePop()">×</span>'+html;$('#pop').style.display='flex';POPKEY=null;init&&init($('#pbox'))}
 function closePop(){$('#pop').style.display='none';$('#pbox').innerHTML='';POPKEY=null;window.speechSynthesis&&speechSynthesis.cancel();const f=POPCLOSE;POPCLOSE=null;f&&f()}
@@ -242,5 +251,5 @@ let tx=0;$('#wrap').addEventListener('touchstart',e=>tx=e.touches[0].clientX);$(
 
 /* Manager (loaded on demand) */
 const PREV={};
-$('#gear').onclick=async()=>{try{if(!window.Manager)await new Promise((ok,no)=>{const x=document.createElement('script');x.src='manager.js?v=12';x.onload=ok;x.onerror=no;document.head.appendChild(x)});Manager.open(LIB,()=>{U=null;shelf()})}catch(e){toast('مش قادر أفتح المانجر')}};
+$('#gear').onclick=async()=>{try{if(!window.Manager)await new Promise((ok,no)=>{const x=document.createElement('script');x.src='manager.js?v=14';x.onload=ok;x.onerror=no;document.head.appendChild(x)});Manager.open(LIB,()=>{U=null;shelf()})}catch(e){toast('مش قادر أفتح المانجر')}};
 </script></body></html>
