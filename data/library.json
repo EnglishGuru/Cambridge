@@ -831,7 +831,13 @@
    "level": "",
    "lang": "English",
    "cover": "",
-   "units": []
+   "units": [
+    {
+     "num": 1,
+     "title": "Phonics 2",
+     "pages": []
+    }
+   ]
   }
  ],
  "templates": []
