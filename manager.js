@@ -124,6 +124,7 @@ h2{margin:6px 0 8px;font:700 21px system-ui;color:#12263a}pre{text-align:left;ba
 .ucard .um{height:150px;background:#e8eefb;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}.ucard .um img{width:100%;height:100%;object-fit:cover;object-position:top}
 .ucard .ub{padding:12px}.ucard b{display:block;color:#14284d}.ucard small{color:#6b7f9a}.ucard .row{margin-top:10px}.ucard.add{border:2px dashed #b9c8e6;align-items:center;justify-content:center;min-height:240px;color:#1769ff;font-weight:800;cursor:pointer;background:#f6f9ff}
 .chk2{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#f4f8ff;margin:6px 0;font-weight:600;color:#14284d}
+.lkrow{display:grid;grid-template-columns:1fr 2fr auto auto;gap:8px;align-items:center;margin:6px 0}.lkrow input{padding:7px 10px;border:1px solid #d3dcee;border-radius:9px;font:inherit;width:100%;color:#14284d}.lkrow b{color:#14284d;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bs-h{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#14284d;font-size:16px;margin-bottom:10px}
 .bcard{display:flex;gap:12px;background:#f2f6ff;border-radius:14px;padding:10px;align-items:center}.bcard .cov{width:74px;height:94px;border-radius:9px;background:#dbe7f3;display:flex;align-items:center;justify-content:center;font-size:32px;overflow:hidden;flex:none;box-shadow:0 4px 12px #1b2f6a30}.bcard img{width:100%;height:100%;object-fit:cover}
 .bcard b{display:block;color:#14284d;font-size:14.5px;line-height:1.25}.bcard small{display:block;color:#6b7f9a;margin-top:3px}.lvl{display:inline-block;margin-top:4px;background:#dfe9ff;color:#1769ff;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:700}
@@ -229,7 +230,7 @@ function tokenView(msg=''){view(`<div class="mcard"><div class="logo">🔑</div>
   const x=await fetch(`https://api.github.com/repos/${G.o}/${G.r}`,{headers:GH()});if(!x.ok)return tokenView(esc(errMsg(x.status)));
   const u=await sb.from('settings').upsert({key:'gh_token',value:G.t});if(u.error)return tokenView(esc(u.error.message));await loadLib()}}
 async function loadLib(){try{const t=await ghRead('data/library.json');{const j=JSON.parse(t);L.books=j.books;L.templates=j.templates||[]}}catch(e){if(/token|permission/i.test(e.message))return tokenView(esc(e.message));return view(`<div class="mcard"><h2>Could not load the library</h2><p class="er">${esc(e.message)}</p></div>`)}
- L.books.forEach(b=>b.units=b.units||[]);await signLib();S.b=S.u=S.p=0;S.sel=-1;try{editor()}catch(e){fail(e)}}
+ let chg=false;L.books.forEach(b=>{b.units=b.units||[];if(!b.id){let id=slug(b.title).slice(0,40).replace(/-$/,'')||'book';while(L.books.some(x=>x!==b&&x.id==id))id+='-'+Math.random().toString(36).slice(2,5);b.id=id;chg=true}});if(chg)mark();await signLib();S.b=S.u=S.p=0;S.sel=-1;try{editor()}catch(e){fail(e)}}
 async function signLib(){const urls=[];L.books.forEach(b=>{b.cover&&urls.push(b.cover);b.units.forEach(u=>urls.push(...unitUrls(u)))});const list=[...new Set(urls.filter(isB2))];if(!list.length)return;
  try{const{data:{session}}=await sb.auth.getSession();await signUrls(list,{jwt:session.access_token})}catch(e){console.warn('Could not sign media links:',e.message)}}
 async function close(){if(dirty)await flush();stopAu&&stopAu();root.remove();onClose&&onClose()}
@@ -239,6 +240,10 @@ async function close(){if(dirty)await flush();stopAu&&stopAu();root.remove();onC
 const NAV=[['dash','🏠','Dashboard',()=>dashboardDlg()],['books','📚','My Books',()=>myBooksDlg()],['add','➕','Add New Book',()=>addBook()],['units','🗂','Manage Units',()=>setStep(2)],['media','🖼','Media Library',()=>mediaDlg()],['q','📝','Questions & Tests',()=>questionsDlg()],['el','🧩','Interactive Elements',()=>elementsDlg()],['set','⚙','Settings',()=>settingsDlg()],['rep','📊','Reports',()=>reportsDlg()]];
 const STEPS=['Book Info','Units','Edit Page','Preview','Publish'];
 const cvUrl=b=>b&&b.cover?surl(b.cover):'';
+const siteBase=()=>location.origin+location.pathname.replace(/[^/]*$/,'');
+const bookLink=(b,unit)=>siteBase()+'?book='+encodeURIComponent(b.id||slug(b.title).slice(0,40).replace(/-$/,''))+(unit!=null?'&unit='+encodeURIComponent(unit):'');
+function copyFallback(t){const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;opacity:0;left:-999px';root.appendChild(x);x.select();try{document.execCommand('copy')}catch(e){}x.remove()}
+function copyText(t,btn){try{navigator.clipboard?navigator.clipboard.writeText(t).catch(()=>copyFallback(t)):copyFallback(t)}catch(e){copyFallback(t)}if(btn){const o=btn.textContent;btn.textContent='Copied ✓';setTimeout(()=>btn.textContent=o,1500)}else setSt('saved','✓ Link copied')}
 function modal(title,html){const d=document.createElement('div');d.className='mdl';d.innerHTML=`<div class="mbox wide"><h3>${title}</h3>${html}<div class="row"><button class="gh" data-x>Close</button></div></div>`;root.appendChild(d);d.onclick=e=>{if(e.target==d||e.target.closest('[data-x]'))d.remove()};return d}
 function fitLayout(){if(!root||!root.classList.contains('ed'))return;const w=root.clientWidth;root.dataset.w=w>=1760?'xl':w>=1280?'lg':w>=1000?'md':'sm'}
 function editor(){root.className='ed';root.classList.remove('showL','showR');
@@ -272,21 +277,26 @@ function center(){const edit=S.step==3||S.step==4;$('#mT').style.display=edit?''
 function bookInfoView(){const b=BK(),v=$('#view');if(!b){v.innerHTML='<div class="empty" style="padding:40px"><div style="font-size:48px">📘</div>No book yet. Use <b>Add New Book</b> in the menu.</div>';return}
  v.innerHTML=`<div class="vcard"><h2>📘 Book information</h2><div class="vgrid"><div><div class="vcov">${cvUrl(b)?`<img src="${esc(cvUrl(b))}" alt="">`:'📘'}</div><label class="up" style="margin-top:12px">⬆ Choose a cover image<input type="file" id="bi_c" accept="image/*" hidden></label></div>
  <div><label class="f">Book title<input id="bi_t" value="${esc(b.title)}"></label><div class="g2"><label class="f">Level<input id="bi_l" value="${esc(b.level||'')}" placeholder="e.g. Beginner"></label><label class="f">Language<input id="bi_g" value="${esc(b.lang||'')}" placeholder="e.g. English"></label></div>
+ <label class="f">Student link for this book (opens only this book)<input readonly id="bi_lk" value="${esc(bookLink(b))}"></label><div class="row" style="margin-top:0"><button class="gh" id="bi_cp">⧉ Copy link</button></div>
  <p class="mu">${b.units.length} units · ${b.units.reduce((a,x)=>a+x.pages.length,0)} pages. Changes are saved automatically.</p><div class="row"><button class="btn-b" id="bi_n">Next: Units →</button></div></div></div></div>`;
  const up=(k,el)=>{el.onchange=()=>{b[k]=el.value.trim()||(k=='title'?b.title:'');if(!b[k]&&k!='title')delete b[k];hdr();tree();mark()}};up('title',$('#bi_t'));up('level',$('#bi_l'));up('lang',$('#bi_g'));
  $('#bi_c').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setSt('saving','Uploading cover…');b.cover=await store(await toWebp(f),'covers')}catch(er){return setSt('error','⚠ '+er.message)}full();mark()};
- $('#bi_n').onclick=()=>setStep(2)}
+ $('#bi_cp').onclick=function(){copyText(bookLink(b),this)};$('#bi_n').onclick=()=>setStep(2)}
 function unitsView(){const b=BK(),v=$('#view');if(!b){v.innerHTML='<div class="empty" style="padding:40px">No book yet.</div>';return}
- v.innerHTML=`<div class="vcard"><h2>🗂 Units of “${esc(b.title)}”</h2><div class="ugrid">${b.units.map((u,i)=>`<div class="ucard${u.hidden?' hid':''}"><div class="um">${u.pages[0]?`<img src="${esc(surl(u.pages[0].url))}" alt="">`:'📄'}</div><div class="ub"><b>Unit ${u.num}: ${esc(u.title)}</b><small>${u.pages.length} pages${u.hidden?' · hidden from students':''}</small><div class="row"><button class="btn-b" data-open="${i}">✎ Edit pages</button><button class="gh" data-eye="${i}">${u.hidden?'🚫 Show':'👁 Hide'}</button><button class="gh" data-ren="${i}">Rename</button><button class="gh dg" data-del="${i}">🗑</button></div></div></div>`).join('')}<div class="ucard add" id="uadd">＋ Add unit</div></div></div>`;
+ v.innerHTML=`<div class="vcard"><h2>🗂 Units of “${esc(b.title)}”</h2><div class="ugrid">${b.units.map((u,i)=>`<div class="ucard${u.hidden?' hid':''}"><div class="um">${u.pages[0]?`<img src="${esc(surl(u.pages[0].url))}" alt="">`:'📄'}</div><div class="ub"><b>Unit ${u.num}: ${esc(u.title)}</b><small>${u.pages.length} pages${u.hidden?' · hidden from students':''}</small><div class="row"><button class="btn-b" data-open="${i}">✎ Edit pages</button><button class="gh" data-eye="${i}">${u.hidden?'🚫 Show':'👁 Hide'}</button><button class="gh" data-ren="${i}">Rename</button><button class="gh" data-lk="${i}">🔗 Link</button><button class="gh dg" data-del="${i}">🗑</button></div></div></div>`).join('')}<div class="ucard add" id="uadd">＋ Add unit</div></div></div>`;
  $$('[data-open]',v).forEach(x=>x.onclick=()=>{S.u=+x.dataset.open;S.p=0;S.sel=-1;tree();setStep(3)});$$('[data-eye]',v).forEach(x=>x.onclick=()=>toggleUnit(+x.dataset.eye));
- $$('[data-ren]',v).forEach(x=>x.onclick=()=>renUnitDlg(+x.dataset.ren));$$('[data-del]',v).forEach(x=>x.onclick=()=>delUnitDlg(+x.dataset.del));$('#uadd').onclick=addUnitDlg}
+ $$('[data-lk]',v).forEach(x=>x.onclick=()=>copyText(bookLink(b,b.units[+x.dataset.lk].num),x));$$('[data-ren]',v).forEach(x=>x.onclick=()=>renUnitDlg(+x.dataset.ren));$$('[data-del]',v).forEach(x=>x.onclick=()=>delUnitDlg(+x.dataset.del));$('#uadd').onclick=addUnitDlg}
 function publishView(){const b=BK(),v=$('#view');if(!b){v.innerHTML='<div class="empty" style="padding:40px">No book yet.</div>';return}
- const live=location.origin+location.pathname.replace(/[^/]*$/,''),st=stats(),vis=b.units.filter(u=>!u.hidden).length;
- v.innerHTML=`<div class="vcard"><h2>🚀 Publish “${esc(b.title)}”</h2><p class="mu">Every change is saved to GitHub automatically, and the live book updates about a minute later. Check these points, then share the link with your students.</p>
- <div class="chk2">${dirty?'⏳':'✅'} Your changes are ${dirty?'being saved…':'saved'}</div><div class="chk2">${vis?'✅':'⚠️'} ${vis} of ${b.units.length} units are visible to students</div><div class="chk2">${st.media?'✅':'ℹ️'} ${st.media} media files (audio, video, images) used in this book</div><div class="chk2">${G.m=='b2'?'✅ Files are stored on Backblaze (private, opened with class codes)':'ℹ️ Files are stored on GitHub (choose Backblaze in Settings for private storage)'}</div>
- <p><b>Student link</b></p><div class="f"><input id="pb_l" value="${esc(live)}" readonly></div>
- <div class="row" style="justify-content:flex-start"><button class="btn-b" id="pb_o">↗ Open the live book</button><button class="gh" id="pb_c">⧉ Copy link</button><button class="gh" id="pb_k">🩺 Run system check</button><button class="gh" id="pb_cl">👥 Class codes</button><button class="gh" id="pb_s">📊 Student reports</button></div></div>`;
- $('#pb_o').onclick=()=>window.open(live,'_blank','noopener');$('#pb_c').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(live);$('#pb_c').textContent='Copied ✓'};$('#pb_k').onclick=checkDlg;$('#pb_cl').onclick=classesDlg;$('#pb_s').onclick=reportsDlg}
+ const st=stats(),vis=b.units.filter(u=>!u.hidden).length;
+ v.innerHTML=`<div class="vcard"><h2>🚀 Publish “${esc(b.title)}”</h2><p class="mu">Every change is saved to GitHub automatically, and the live book updates about a minute later. Check these points, then send each class the link of its book.</p>
+ <div class="chk2">${dirty?'⏳':'✅'} Your changes are ${dirty?'being saved…':'saved'}</div><div class="chk2">${vis?'✅':'⚠️'} ${vis} of ${b.units.length} units are visible to students</div><div class="chk2">${st.media?'✅':'ℹ️'} ${st.media} media files (audio, video, images) used</div><div class="chk2">${G.m=='b2'?'✅ Files are stored on Backblaze (private, opened with class codes)':'ℹ️ Files are stored on GitHub (choose Backblaze in Settings for private storage)'}</div>
+ <p style="margin-top:16px"><b>Links for students</b> <span class="mu">— each link opens only that book, not the other books.</span></p>
+ ${L.books.map((x,i)=>`<div class="lkrow"><b title="${esc(x.title)}">${esc(x.title)}</b><input readonly value="${esc(bookLink(x))}"><button class="gh" data-cp="${i}">⧉ Copy</button><button class="gh" data-op="${i}">↗ Open</button></div>`).join('')}
+ <div class="lkrow"><b>My link (all books)</b><input readonly value="${esc(siteBase())}"><button class="gh" data-cpall>⧉ Copy</button><button class="gh" data-opall>↗ Open</button></div>
+ <div class="row" style="justify-content:flex-start"><button class="gh" id="pb_k">🩺 Run system check</button><button class="gh" id="pb_cl">👥 Class codes</button><button class="gh" id="pb_s">📊 Student reports</button></div></div>`;
+ $$('[data-cp]',v).forEach(x=>x.onclick=()=>copyText(bookLink(L.books[+x.dataset.cp]),x));$$('[data-op]',v).forEach(x=>x.onclick=()=>window.open(bookLink(L.books[+x.dataset.op]),'_blank','noopener'));
+ $('[data-cpall]',v).onclick=function(){copyText(siteBase(),this)};$('[data-opall]',v).onclick=()=>window.open(siteBase(),'_blank','noopener');
+ $('#pb_k').onclick=checkDlg;$('#pb_cl').onclick=classesDlg;$('#pb_s').onclick=reportsDlg}
 
 /* ----- book structure panel ----- */
 function tree(){const b=BK(),u=UN(),np=b?b.units.reduce((a,x)=>a+x.pages.length,0):0;let h='<div class="bs-h"><span>Book Structure</span></div>';
@@ -308,7 +318,7 @@ function popMenu(anchor,items){$$('.menu',root).forEach(m=>m.remove());const r=a
 async function treeClick(e){const t=e.target;
  if(t.closest('#bset'))return bookSettingsDlg();if(t.closest('#mig'))return migrate();if(t.closest('#addU'))return addUnitDlg();
  const ey=t.closest('[data-eye]');if(ey){toggleUnit(+ey.dataset.eye);return}
- const mn=t.closest('[data-menu]');if(mn){const i=+mn.dataset.menu;popMenu(mn,[['✎ Rename / edit',()=>renUnitDlg(i)],['👁 Show / hide for students',()=>toggleUnit(i)],['🗑 Delete unit',()=>delUnitDlg(i)]]);return}
+ const mn=t.closest('[data-menu]');if(mn){const i=+mn.dataset.menu;popMenu(mn,[['✎ Rename / edit',()=>renUnitDlg(i)],['👁 Show / hide for students',()=>toggleUnit(i)],['🔗 Copy student link to this unit',()=>copyText(bookLink(BK(),BK().units[i].num))],['🗑 Delete unit',()=>delUnitDlg(i)]]);return}
  const th=t.closest('[data-p]');if(th){S.p=+th.dataset.p;S.sel=-1;if(S.step!=3&&S.step!=4)setStep(3);full();root.classList.remove('showL');return}
  const ut=t.closest('[data-u]');if(ut){S.u=+ut.dataset.u;S.p=0;S.sel=-1;full()}}
 

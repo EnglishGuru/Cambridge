@@ -79,7 +79,7 @@ button{font-family:inherit}
 </style></head><body>
 <div id="cover" class="screen on"><div class="bookcover"><h1>Cambridge</h1><p>ENGLISH · INTERACTIVE BOOK</p></div><div class="hint">اضغطي لفتح الكتاب ✨</div></div>
 <div id="shelf" class="screen"><h2>Books</h2><div class="grid" id="bgrid"></div></div>
-<div id="units" class="screen"><h2 id="bt"></h2><div class="grid" id="ugrid"></div><button class="card" style="margin-top:22px;padding:10px 24px;color:#fff" onclick="shelf()">◀ Books</button></div>
+<div id="units" class="screen"><h2 id="bt"></h2><div class="grid" id="ugrid"></div><button class="card" id="ubk" style="margin-top:22px;padding:10px 24px;color:#fff" onclick="shelf()">◀ Books</button></div>
 <div id="reader" class="screen"><div id="bar"></div><div id="wrap"><div id="st"></div></div>
 <button class="nv" id="pv" onclick="go(-1)">‹</button><button class="nv" id="nx" onclick="go(1)">›</button></div>
 <button id="gear" title="Manager">⚙</button>
@@ -90,14 +90,21 @@ button{font-family:inherit}
 <div id="modal"><span onclick="closeVid()">×</span><video id="vp" controls></video><iframe id="yf" allowfullscreen style="display:none;width:84vw;height:80vh;border:0"></iframe></div>
 <script>
 const $=s=>document.querySelector(s);let LIB,U,pi=0,z=1,curBtn=null,CB=null;
+const QP=new URLSearchParams(location.search),WANT=QP.get('book'),WUNIT=QP.get('unit');let LINKMODE=!!WANT,LINKBOOK=null,LINKDONE=false;
+const slugv=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),bid=b=>b.id||slugv(b.title).slice(0,40).replace(/-$/,'')||'book';
 const SIGNED={},SIGN_T={};const isB2=u=>/^https?:\/\/[^/]*\.backblazeb2\.com\//.test(u||'');const surl=u=>PREV[u]||SIGNED[u]||u;const au=new Audio(),ZS=[1,1.5,2.2];
-const show=id=>{document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));$(id).classList.add('on');$('#gear').style.display=(id=='#shelf'||id=='#units')?'block':'none'};
+const show=id=>{document.querySelectorAll('.screen').forEach(e=>e.classList.remove('on'));$(id).classList.add('on');$('#gear').style.display=((id=='#shelf'||id=='#units')&&!LINKMODE)?'block':'none'};
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',5000)};
-$('#cover').onclick=async()=>{$('#cover').classList.add('open');try{const r=await fetch('data/library.json?t='+Date.now());if(!r.ok)throw 0;LIB=await r.json()}catch(e){$('#cover').classList.remove('open');toast('مش قادر أحمّل الكتاب. افتحيه من رابط GitHub Pages (مش من الملف على الجهاز).');return}setTimeout(shelf,1400)};
+$('#cover').onclick=async()=>{$('#cover').classList.add('open');try{const r=await fetch('data/library.json?t='+Date.now());if(!r.ok)throw 0;LIB=await r.json()}catch(e){$('#cover').classList.remove('open');toast('مش قادر أحمّل الكتاب. افتحيه من رابط GitHub Pages (مش من الملف على الجهاز).');return}setTimeout(entry,1400)};
 const cv=b=>b.cover&&(!isB2(b.cover)||SIGNED[b.cover]||PREV[b.cover])?surl(b.cover):'';
-function shelf(){const g=$('#bgrid');g.innerHTML='';LIB.books.forEach(b=>{const d=document.createElement('div'),n=(b.units||[]).filter(u=>!u.hidden).length;d.className='card';d.style.padding='12px 10px';
+function entry(){if(!LINKMODE){shelf();return}
+ LINKBOOK=LIB.books.find(b=>bid(b)==WANT)||null;
+ if(!LINKBOOK){$('#bt').textContent='Book not found';$('#ugrid').innerHTML='<p style="max-width:430px;text-align:center;line-height:1.7;font-size:18px">This link does not match any book. Please ask your teacher for a new link.</p>';show('#units');$('#ubk').style.display='none';return}
+ units(LINKBOOK);
+ if(WUNIT&&!LINKDONE){LINKDONE=true;const u=LINKBOOK.units.find(x=>String(x.num)==WUNIT&&!x.hidden);u&&openUnit(u)}}
+function shelf(){if(LINKMODE){entry();return}const g=$('#bgrid');g.innerHTML='';LIB.books.forEach(b=>{const d=document.createElement('div'),n=(b.units||[]).filter(u=>!u.hidden).length;d.className='card';d.style.padding='12px 10px';
  d.innerHTML=(cv(b)?`<img src="${cv(b)}" alt="" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;margin-bottom:8px">`:'<b>📘</b>')+`<div style="font-weight:700">${b.title}</div><small style="opacity:.8">${[b.level,n+' units'].filter(Boolean).join(' · ')}</small>`;d.onclick=()=>units(b);g.appendChild(d)});show('#shelf');signCovers()}
-function units(b){CB=b;$('#bt').textContent=b.title;const g=$('#ugrid');g.innerHTML='';b.units.filter(u=>!u.hidden).forEach(u=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<b>${u.num}</b>${u.title}`;d.onclick=()=>openUnit(u);g.appendChild(d)});show('#units')}
+function units(b){CB=b;$('#bt').textContent=b.title;const g=$('#ugrid');g.innerHTML='';b.units.filter(u=>!u.hidden).forEach(u=>{const d=document.createElement('div');d.className='card';d.innerHTML=`<b>${u.num}</b>${u.title}`;d.onclick=()=>openUnit(u);g.appendChild(d)});show('#units');$('#ubk').style.display=LINKMODE?'none':''}
 async function openUnit(u){if(!u.pages.length){toast('الوحدة دي لسه ما فيهاش صفحات');return}if(!(await ensureAccess(u)))return;U=u;pi=0;z=1;show('#reader');
  $('#bar').innerHTML=`<button class="g" id="bb">☰</button><b>Unit ${u.num}: ${u.title}</b><div id="lsn"></div><span id="pb"></span><select id="sel">${u.pages.map((p,i)=>`<option value="${i}">${p.lesson?E(p.lesson)+' · ':''}${plab(p)}</option>`).join('')}</select><span class="sp"></span>
  <button id="bPen" class="g">✏️ Pen</button><button id="bSt" class="g">👤 ${E((stu&&(stu.name||stu.cls))||'Student')}</button><button id="bAu" class="g" style="display:none">⏸ Pause</button><button id="bA">👁 Reveal All</button><button id="bN" class="g">Hide All</button><button id="bZ" class="g">🔍</button><button id="bF" class="g">⛶</button>`;
@@ -251,5 +258,5 @@ let tx=0;$('#wrap').addEventListener('touchstart',e=>tx=e.touches[0].clientX);$(
 
 /* Manager (loaded on demand) */
 const PREV={};
-$('#gear').onclick=async()=>{try{if(!window.Manager)await new Promise((ok,no)=>{const x=document.createElement('script');x.src='manager.js?v=14';x.onload=ok;x.onerror=no;document.head.appendChild(x)});Manager.open(LIB,()=>{U=null;shelf()})}catch(e){toast('مش قادر أفتح المانجر')}};
+$('#gear').onclick=async()=>{try{if(!window.Manager)await new Promise((ok,no)=>{const x=document.createElement('script');x.src='manager.js?v=15';x.onload=ok;x.onerror=no;document.head.appendChild(x)});Manager.open(LIB,()=>{U=null;shelf()})}catch(e){toast('مش قادر أفتح المانجر')}};
 </script></body></html>
